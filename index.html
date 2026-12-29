@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="SelfPush">
+  <meta name="theme-color" content="#0d1117">
+  <title>SelfPush</title>
+  <link rel="icon" href="icon-192.png" type="image/png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>SelfPush</h1>
+    <p class="lead">Get push notifications on this phone from your own scripts. Nothing is sent to this website; it only hands your phone's push address to you.</p>
+
+    <section id="install" hidden>
+      <h2>1. Add to Home Screen</h2>
+      <p>On iPhone, notifications only work from the Home Screen app. In Safari tap <strong>Share</strong> &rarr; <strong>Add to Home Screen</strong>, then open <strong>SelfPush</strong> from your Home Screen.</p>
+    </section>
+
+    <section id="enable" hidden>
+      <h2>2. Enable notifications</h2>
+      <button id="subscribe" type="button">Enable notifications</button>
+      <button id="local-test" type="button" class="secondary">Show a test notification</button>
+    </section>
+
+    <section id="result" hidden>
+      <h2>3. Copy your subscription</h2>
+      <p>Give this to the script that sends your notifications. Treat it like a password: anyone who also has the matching private key can notify this phone.</p>
+      <textarea id="subscription" readonly rows="8"></textarea>
+      <div class="row">
+        <button id="copy" type="button">Copy</button>
+        <button id="unsubscribe" type="button" class="secondary">Unsubscribe</button>
+      </div>
+    </section>
+
+    <p id="status" role="status"></p>
+    <p class="fine">Open source. No analytics, no server, no cookies.</p>
+  </main>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
