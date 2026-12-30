@@ -1,3 +1,5 @@
 node_modules/
 *.secret.json
 selfpush-config.json
+*keys.json
+*subscription*.json

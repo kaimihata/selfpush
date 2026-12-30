@@ -104,10 +104,12 @@ async function main() {
 
   if (args['generate-keys']) {
     const path = args['generate-keys'];
+    if (typeof path !== 'string') throw new Error('--generate-keys requires a local file path');
     if (fs.existsSync(path)) throw new Error(`refusing to overwrite existing config: ${path}`);
     if (!args.subject || !/^(mailto:|https:\/\/)/.test(args.subject)) throw new Error('--subject must be mailto: or https:');
     const keys = generateVapidKeys();
-    fs.writeFileSync(path, JSON.stringify({ subject: args.subject, ...keys, subscriptions: [] }, null, 2));
+    fs.writeFileSync(path, JSON.stringify({ subject: args.subject, ...keys, subscriptions: [] }, null, 2),
+      { flag: 'wx', mode: 0o600 });
     console.log(keys.publicKey);
     return;
   }
