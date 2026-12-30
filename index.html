@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="SelfPush">
@@ -24,6 +24,35 @@
       <input id="public-key" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="fingerprint">
       <p id="fingerprint" role="status"></p>
       <p>One Home Screen install holds one key. Check the fingerprint against your sender before enabling. Never paste a private key.</p>
+    </section>
+
+    <section id="icon-settings">
+      <h2>Notification icon</h2>
+      <p>iPhone shows the Home Screen icon on notifications, so choose it before Add to Home Screen. Images stay on this device.</p>
+      <div class="icon-editor">
+        <canvas id="icon-preview" width="180" height="180" role="img" aria-label="Icon preview"></canvas>
+        <div id="icon-presets" role="group" aria-label="Emoji presets">
+          <button type="button" title="Bell">🔔</button>
+          <button type="button" title="Robot">🤖</button>
+          <button type="button" title="Pilot">🧑‍✈️</button>
+          <button type="button" title="Rocket">🚀</button>
+          <button type="button" title="Check mark">✅</button>
+          <button type="button" title="Package">📦</button>
+          <button type="button" title="Lightning">⚡</button>
+          <button type="button" title="Speech bubble">💬</button>
+        </div>
+      </div>
+      <div class="icon-fields">
+        <label>Emoji or text <input id="icon-text" type="text" maxlength="16" autocomplete="off" spellcheck="false"></label>
+        <label>Background <input id="icon-color" type="color" value="#0d1117"></label>
+        <label>Image <input id="icon-file" type="file" accept="image/*"></label>
+      </div>
+      <button id="icon-reset" type="button" class="secondary">Use default icon</button>
+    </section>
+
+    <section id="icon-locked" hidden>
+      <h2>Notification icon</h2>
+      <p>iPhone set this app's icon when you added it. To change it, delete SelfPush from the Home Screen, choose a new icon in Safari and add it again. Deleting the app ends its subscription, so enable notifications and copy the new subscription afterward.</p>
     </section>
 
     <section id="install" hidden>

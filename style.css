@@ -20,13 +20,20 @@ button {
 }
 button.secondary { background: #30363d; }
 button:disabled { opacity: 0.5; }
-input, textarea {
+input[type="text"], textarea {
   width: 100%;
   font: 12px/1.4 ui-monospace, Menlo, monospace;
   background: #161b22; color: #e6edf3;
   border: 1px solid #30363d; border-radius: 8px; padding: 0.6rem;
 }
-input { font-size: 1rem; }
+input[type="text"] { font-size: 1rem; }
+label { display: block; }
+.icon-editor { display: flex; gap: 1rem; align-items: center; margin-bottom: 0.75rem; }
+#icon-preview { width: 84px; height: 84px; flex: none; border-radius: 19px; border: 1px solid #30363d; }
+#icon-presets button { font-size: 1.4rem; line-height: 1; padding: 0.4rem; margin: 0.15rem; background: #30363d; }
+.icon-fields { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem 1rem; margin-bottom: 0.5rem; }
+.icon-fields label:last-child { grid-column: 1 / -1; }
+input[type="color"] { display: block; width: 3.5rem; height: 2.6rem; padding: 0; border: 0; background: none; }
 .row { margin-top: 0.5rem; }
 #status, #fingerprint { min-height: 1.5em; color: #3fb950; }
 #status.error, #fingerprint.error { color: #f85149; }

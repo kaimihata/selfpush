@@ -24,8 +24,9 @@ This prints **only the VAPID public key**. The file contains the private key. Ke
 ### Use the hosted site with your own key
 
 1. Open `https://kaimihata.github.io/selfpush/#key=<public key>` on your phone, replacing `<public key>` with the printed value. Alternatively, paste it into the [hosted page](https://kaimihata.github.io/selfpush/). Browsers don't send the `#` fragment to the server.
-2. On iPhone or iPad, use Safari > **Share** > **Add to Home Screen**, then launch **SelfPush** from the Home Screen. The installed app may have separate storage. If the fingerprint doesn't match the first and last eight characters of your key, paste the public key again in the app.
-3. Check the fingerprint, tap **Enable notifications**, allow notifications, then tap **Copy**. Your sender needs this subscription JSON.
+2. Optional: under **Notification icon**, pick an emoji, type an emoji or short text, choose a background color or pick an image.
+3. On iPhone or iPad, use Safari > **Share** > **Add to Home Screen**, then launch **SelfPush** from the Home Screen. The installed app may have separate storage. If the fingerprint doesn't match the first and last eight characters of your key, paste the public key again in the app.
+4. Check the fingerprint, tap **Enable notifications**, allow notifications, then tap **Copy**. Your sender needs this subscription JSON.
 
 ### Self-host
 
@@ -34,6 +35,15 @@ This prints **only the VAPID public key**. The file contains the private key. Ke
 3. In **Settings > Pages**, choose **Deploy from a branch** > `main` > `/ (root)`. Open your Pages URL, add it to the Home Screen on iOS, check the fingerprint, enable notifications and copy the subscription as above.
 
 The page saves a key supplied by fragment or text field in `localStorage`. A fragment takes priority over a saved key. `config.js` is only the fallback when neither is set. An invalid key blocks enabling instead of silently using the default.
+
+### What you can customize
+
+- **Public key:** the `#key=` fragment or the key field, as above.
+- **Icon:** pick it on the page before **Add to Home Screen**. iPhone and iPad show the Home Screen icon on notifications and ignore per-notification icons. To change the icon later, delete the app and add it again; this ends the old subscription. Chrome and other browsers that display notification icons use your choice for new notifications, but their installed-app icon stays the default. The page crops images to a 180 × 180 square and keeps them in this browser.
+- **App name:** edit the name in the **Add to Home Screen** sheet. iOS shows it as the app name on notifications.
+- **Each notification:** your sender sets the title, body, tap URL and optional tag (see [Payload format](#payload-format)).
+
+To change the default icons when self-hosting, replace `apple-touch-icon.png`, `icon-192.png` and `icon-512.png`.
 
 ### Send a notification
 
@@ -61,7 +71,7 @@ The service worker expects a JSON payload:
 { "title": "string", "body": "string", "url": "https://... (optional)", "tag": "string (optional)" }
 ```
 
-The worker always requests a visible notification, even for malformed pushes. It treats title and body as text (up to 120 and 500 characters). On click it accepts HTTPS or same-origin HTTP URLs; other targets fall back to SelfPush.
+The worker always requests a visible notification, even for malformed pushes. It treats title and body as text (up to 120 and 500 characters). A notification with the same `tag` replaces an earlier one in browsers that support tags. On click it accepts HTTPS or same-origin HTTP URLs; other targets fall back to SelfPush. The payload can't set the icon; the worker uses the icon chosen on the page.
 
 ## Standards
 

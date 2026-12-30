@@ -16,15 +16,27 @@ self.addEventListener('push', (event) => {
   const body = typeof data.body === 'string' ? data.body.slice(0, 500) : '';
   const url = typeof data.url === 'string' && data.url.length <= 2048 ? data.url : './';
   event.waitUntil(
-    self.registration.showNotification(title, {
+    notificationIcon().then((icon) => self.registration.showNotification(title, {
       body,
-      icon: 'icon-192.png',
+      icon,
       badge: 'icon-192.png',
       tag: typeof data.tag === 'string' ? data.tag.slice(0, 120) : undefined,
       data: { url },
-    }),
+    })),
   );
 });
+
+// app.js stores the icon chosen on the page; only a generated PNG data URL is accepted.
+async function notificationIcon() {
+  try {
+    const scope = new URL(self.registration.scope);
+    const cache = await caches.open(`selfpush-settings:${scope.pathname}`);
+    const response = await cache.match(new URL('notification-icon', scope).href);
+    const icon = response ? await response.text() : '';
+    if (icon.length <= 300000 && /^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(icon)) return icon;
+  } catch { /* Use the bundled icon. */ }
+  return 'icon-192.png';
+}
 
 function clickTarget(value) {
   const scope = self.registration.scope;
