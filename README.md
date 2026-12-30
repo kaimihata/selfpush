@@ -1,42 +1,57 @@
 # SelfPush
 
-Send push notifications to your own iPhone (or any Web Push-capable browser) from your own scripts: no app store app, no Apple Developer account, no third-party push service.
-
-SelfPush is a tiny static web app you host on GitHub Pages. You add it to your iPhone Home Screen and tap **Enable notifications**. It shows you a *push subscription*: the address Apple (or your browser vendor) gives your phone. Your script then sends encrypted notifications straight to that address using the included dependency-free Node sender.
+Send notifications from your own scripts to your phone or browser. SelfPush is a static subscription page and a dependency-free Node.js sender. You don't need an App Store app, an Apple Developer account or a SelfPush backend.
 
 ```
-your script --(encrypted Web Push, signed with your VAPID private key)--> Apple Push service --> your iPhone
-           this website is only used once, to create the subscription
+your sender  -- encrypted Web Push -->  Apple / Google push service  -->  your device
 ```
-
-The website never receives your notifications and has no server, analytics, or cookies.
 
 ## Requirements
 
 - iPhone/iPad on iOS/iPadOS 16.4 or later (Safari, added to Home Screen), or any desktop browser with Web Push.
 - Node.js 18+ on the machine that sends notifications.
 
-## Setup
+## Two ways to use SelfPush
 
-1. **Generate keys** (on the sending machine; keep the output file private):
+For either option, **generate keys locally** on your sending machine. From a copy of this repo, run the following with your own contact address:
 
-   ```sh
-   node tools/send-webpush.mjs --generate-keys ~/selfpush-config.json --subject mailto:you@example.com
-   ```
+```sh
+node tools/send-webpush.mjs --generate-keys ~/selfpush-config.json --subject mailto:you@example.com
+```
 
-   This prints your VAPID **public** key.
+This prints **only the VAPID public key**. The file contains the private key. Keep it outside the repo and outside any directory served on the web. Never paste that file or the private key into the site.
 
-2. **Publish the site**: fork or copy this repo, put the public key in `config.js`, and enable GitHub Pages (Settings > Pages > Deploy from branch > `main` / root).
+### Use the hosted site with your own key
 
-3. **Subscribe on the phone**: open the Pages URL in Safari > Share > **Add to Home Screen** > open **SelfPush** from the Home Screen > **Enable notifications** > **Copy**.
+1. Open `https://kaimihata.github.io/selfpush/#key=<public key>` on your phone, replacing `<public key>` with the printed value. Alternatively, paste it into the [hosted page](https://kaimihata.github.io/selfpush/). Browsers don't send the `#` fragment to the server.
+2. On iPhone or iPad, use Safari > **Share** > **Add to Home Screen**, then launch **SelfPush** from the Home Screen. The installed app may have separate storage. If the fingerprint doesn't match the first and last eight characters of your key, paste the public key again in the app.
+3. Check the fingerprint, tap **Enable notifications**, allow notifications, then tap **Copy**. Your sender needs this subscription JSON.
 
-4. **Save the subscription**: paste the copied JSON into the `subscriptions` array in your private config file.
+### Self-host
 
-5. **Send**:
+1. Use this repo as a template to create your own repository (or copy it).
+2. Set `vapidPublicKey` in `config.js` to your **public** key and commit it.
+3. In **Settings > Pages**, choose **Deploy from a branch** > `main` > `/ (root)`. Open your Pages URL, add it to the Home Screen on iOS, check the fingerprint, enable notifications and copy the subscription as above.
 
-   ```sh
-   node tools/send-webpush.mjs --config ~/selfpush-config.json --title "Build" --body "Finished"
-   ```
+The page saves a key supplied by fragment or text field in `localStorage`. A fragment takes priority over a saved key. `config.js` is only the fallback when neither is set. An invalid key blocks enabling instead of silently using the default.
+
+### Send a notification
+
+Paste the copied JSON **object** into the `subscriptions` array in `~/selfpush-config.json` on the sender. Keep subscriptions private too. Then run:
+
+```sh
+node tools/send-webpush.mjs --config ~/selfpush-config.json --title "Build" --body "Finished"
+```
+
+One Home Screen install holds one key. Enabling a different key invalidates the old subscription. Replace the old JSON in your sender with the new copy and use the matching key pair. To revoke a subscription, tap **Unsubscribe**.
+
+## Trust model
+
+The hosted site **never receives your notifications**. Your sender encrypts each payload for the device and sends it directly to the browser vendor's push service. A subscription is bound to the VAPID public key used when subscribing. Only a sender with the matching private key and the subscription can send to it.
+
+The browser decrypts the push and hands **plaintext** to the site's service worker. Whoever controls the hosted code could read that content or change the app to substitute another key when subscribing. Updates can reach installed phones when the browser updates the service worker. Neither encryption nor the fingerprint can protect you from code that controls the receiving end.
+
+**Self-host if you don't want to trust the maintainer.** Control and review the code and updates you publish. Don't send secrets, passwords or one-time codes. See [SECURITY.md](SECURITY.md) for limits and private reporting.
 
 ## Payload format
 
@@ -46,13 +61,7 @@ The service worker expects a JSON payload:
 { "title": "string", "body": "string", "url": "https://... (optional)", "tag": "string (optional)" }
 ```
 
-## Security notes
-
-- **Public:** everything in this repository, including the VAPID public key in `config.js`.
-- **Private:** the VAPID private key and your subscription JSON. Keep them out of this repository, issues, logs, and anything shared. With both, someone could send notifications to your phone (they still can't read anything on it).
-- Payloads are end-to-end encrypted to your device (RFC 8291); push services can't read them.
-- To revoke: open the Home Screen app and tap **Unsubscribe**, or delete the app. Rotating keys requires re-subscribing.
-- iOS removes push permission from web apps that receive a push without showing a notification; the service worker always shows one.
+The worker always requests a visible notification, even for malformed pushes. It treats title and body as text (up to 120 and 500 characters). On click it accepts HTTPS or same-origin HTTP URLs; other targets fall back to SelfPush.
 
 ## Standards
 

@@ -20,12 +20,14 @@ button {
 }
 button.secondary { background: #30363d; }
 button:disabled { opacity: 0.5; }
-textarea {
+input, textarea {
   width: 100%;
   font: 12px/1.4 ui-monospace, Menlo, monospace;
   background: #161b22; color: #e6edf3;
   border: 1px solid #30363d; border-radius: 8px; padding: 0.6rem;
 }
+input { font-size: 1rem; }
 .row { margin-top: 0.5rem; }
-#status { min-height: 1.5em; color: #3fb950; }
-#status.error { color: #f85149; }
+#status, #fingerprint { min-height: 1.5em; color: #3fb950; }
+#status.error, #fingerprint.error { color: #f85149; }
+#switch-warning { color: #e3b341; }
