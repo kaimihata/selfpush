@@ -12,9 +12,22 @@
   const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 
   const keyField = $('public-key');
-  const storageKey = `selfpush.vapidPublicKey:${new URL('./', location.href).pathname}`;
+  const scopeURL = new URL('./', location.href);
+  const storageKey = `selfpush.vapidPublicKey:${scopeURL.pathname}`;
+  const iconStorageKey = `selfpush.icon:${scopeURL.pathname}`;
+  // sw.js reads the generated icon from this cache entry.
+  const iconCacheName = `selfpush-settings:${scopeURL.pathname}`;
+  const iconCacheURL = new URL('notification-icon', scopeURL).href;
+  const iconFonts = 'system-ui, -apple-system, "Segoe UI", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"';
+  const defaultIconColor = '#0d1117';
+  const iconPreview = $('icon-preview');
   let key;
   let subscription;
+  let icon = null;
+  let iconImage = null;
+  let defaultIcon = null;
+  let iconDataUrl = null;
+  let iconWrite = Promise.resolve();
 
   function decodeKey(value) {
     if (!/^[A-Za-z0-9_-]{87}=?$/.test(value)) return null;
@@ -75,8 +88,152 @@
     updateKey(fragment !== null, custom === null);
   }
 
+  function loadImage(src) {
+    return new Promise((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = () => reject(new Error('Could not load the image.'));
+      image.src = src;
+    });
+  }
+
+  function textColor(hex) {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? '#000' : '#fff';
+  }
+
+  function drawIcon() {
+    const ctx = iconPreview.getContext('2d');
+    const size = iconPreview.width;
+    ctx.clearRect(0, 0, size, size);
+    if (!icon) {
+      if (defaultIcon) ctx.drawImage(defaultIcon, 0, 0, size, size);
+      return null;
+    }
+    ctx.fillStyle = icon.color;
+    ctx.fillRect(0, 0, size, size);
+    if (iconImage) {
+      ctx.drawImage(iconImage, 0, 0, size, size);
+    } else if (icon.text) {
+      let fontSize = size * 0.6;
+      ctx.font = `600 ${fontSize}px ${iconFonts}`;
+      const width = ctx.measureText(icon.text).width;
+      if (width > size * 0.8) {
+        fontSize *= (size * 0.8) / width;
+        ctx.font = `600 ${fontSize}px ${iconFonts}`;
+      }
+      const metrics = ctx.measureText(icon.text);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = textColor(icon.color);
+      ctx.fillText(icon.text, size / 2, size / 2 + (metrics.actualBoundingBoxAscent - metrics.actualBoundingBoxDescent) / 2);
+    }
+    return iconPreview.toDataURL('image/png');
+  }
+
+  // iOS reads apple-touch-icon from the live page when the user taps Add to Home Screen.
+  function applyIcon(save) {
+    iconDataUrl = drawIcon();
+    const link = document.createElement('link');
+    link.rel = 'apple-touch-icon';
+    link.href = iconDataUrl || 'apple-touch-icon.png';
+    document.querySelector('link[rel="apple-touch-icon"]').replaceWith(link);
+
+    const settings = icon && { ...icon };
+    const dataUrl = iconDataUrl;
+    iconWrite = iconWrite.then(async () => {
+      if (save) {
+        if (settings) localStorage.setItem(iconStorageKey, JSON.stringify(settings));
+        else localStorage.removeItem(iconStorageKey);
+      }
+      if (!('caches' in window)) return;
+      const cache = await caches.open(iconCacheName);
+      if (dataUrl) await cache.put(iconCacheURL, new Response(dataUrl));
+      else await cache.delete(iconCacheURL);
+    }).catch((e) => status(`Could not save the icon: ${e.message}`, true));
+    return iconWrite;
+  }
+
+  async function loadSavedIcon() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(iconStorageKey));
+      if (!saved || !/^#[0-9a-f]{6}$/i.test(saved.color)) return;
+      if (typeof saved.image === 'string' && saved.image.startsWith('data:image/png;base64,')) {
+        iconImage = await loadImage(saved.image);
+        icon = { color: saved.color, image: saved.image };
+      } else if (typeof saved.text === 'string') {
+        icon = { color: saved.color, text: saved.text.slice(0, 16) };
+      }
+    } catch {
+      icon = iconImage = null;
+    }
+  }
+
+  async function setupIcon() {
+    if (isIOS && standalone) {
+      $('icon-settings').hidden = true;
+      $('icon-locked').hidden = false;
+      return;
+    }
+    try {
+      defaultIcon = await loadImage('apple-touch-icon.png');
+    } catch { /* The preview stays blank; the static icon link still works. */ }
+    await loadSavedIcon();
+    $('icon-color').value = icon?.color ?? defaultIconColor;
+    $('icon-text').value = icon?.text ?? '';
+    applyIcon(false);
+
+    const useText = () => {
+      iconImage = null;
+      $('icon-file').value = '';
+      icon = { color: $('icon-color').value, text: $('icon-text').value.trim() };
+      applyIcon(true);
+    };
+    for (const button of $('icon-presets').querySelectorAll('button')) {
+      button.addEventListener('click', () => {
+        $('icon-text').value = button.textContent;
+        useText();
+      });
+    }
+    $('icon-text').addEventListener('input', useText);
+    $('icon-color').addEventListener('input', () => {
+      if (!icon) return useText();
+      icon = { ...icon, color: $('icon-color').value };
+      applyIcon(true);
+    });
+    $('icon-file').addEventListener('change', async () => {
+      const file = $('icon-file').files[0];
+      if (!file) return;
+      try {
+        if (file.size > 20 * 1024 * 1024) throw new Error('choose an image under 20 MB.');
+        const bitmap = await createImageBitmap(file);
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = iconPreview.width;
+        const side = Math.min(bitmap.width, bitmap.height);
+        canvas.getContext('2d').drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2,
+          side, side, 0, 0, canvas.width, canvas.height);
+        bitmap.close();
+        iconImage = canvas;
+        icon = { color: $('icon-color').value, image: canvas.toDataURL('image/png') };
+        $('icon-text').value = '';
+        status('');
+        applyIcon(true);
+      } catch (e) {
+        $('icon-file').value = '';
+        status(`Could not use that image: ${e.message}`, true);
+      }
+    });
+    $('icon-reset').addEventListener('click', () => {
+      icon = iconImage = null;
+      $('icon-text').value = '';
+      $('icon-file').value = '';
+      $('icon-color').value = defaultIconColor;
+      applyIcon(true);
+    });
+  }
+
   async function init() {
     loadKey();
+    await setupIcon();
     keyField.addEventListener('input', () => {
       if (!$('enable').hidden) status('');
       updateKey(true);
@@ -143,7 +300,7 @@
         return;
       }
       try {
-        await reg.showNotification('SelfPush', { body: 'Local notifications work on this device.', icon: 'icon-192.png' });
+        await reg.showNotification('SelfPush', { body: 'Local notifications work on this device.', icon: iconDataUrl || 'icon-192.png' });
       } catch (e) {
         status(`Could not show a test notification: ${e.message}`, true);
       }
