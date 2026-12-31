@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; manifest-src 'self' data:; worker-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="SelfPush">
@@ -27,9 +27,16 @@
     </section>
 
     <section id="icon-settings">
-      <h2>Name and icon</h2>
-      <p>iPhone shows the Home Screen name and icon on notifications, so choose them before Add to Home Screen. Everything stays on this device. Leave the name empty to use SelfPush.</p>
-      <label class="name-field">App name <input id="app-name" type="text" maxlength="30" placeholder="SelfPush" autocomplete="off" spellcheck="false"></label>
+      <h2>Home Screen name and icon</h2>
+      <p>Choose a page title before you tap <strong>Add to Home Screen</strong>. Safari can use it as the suggested name. Leave it blank for SelfPush.</p>
+      <label>Home Screen name <input id="app-name" type="text" maxlength="30" placeholder="SelfPush" autocomplete="off" spellcheck="false" aria-describedby="name-help"></label>
+      <p id="name-help">Your sender sets the first line. iPhone adds the “from” line using the name you save. For example:</p>
+      <div class="notification-preview">
+        <strong>Build finished</strong>
+        <strong>from <span id="preview-name">SelfPush</span></strong>
+        <span>All checks passed.</span>
+      </div>
+      <p>Choose an icon or use your own image. Your choices stay in this browser.</p>
       <div class="icon-editor">
         <canvas id="icon-preview" width="180" height="180" role="img" aria-label="Icon preview"></canvas>
         <div id="icon-presets" role="group" aria-label="Emoji presets">
@@ -53,12 +60,13 @@
 
     <section id="icon-locked" hidden>
       <h2>Name and icon</h2>
-      <p>iPhone set this app's name and icon when you added it. To change them, delete the app from the Home Screen, choose a new name and icon in Safari and add it again. Deleting the app ends its subscription, so enable notifications and copy the new subscription afterward.</p>
+      <p>iPhone uses the name you saved for the “from” line below each notification title. Your sender sets the title separately.</p>
+      <p>To change the name or icon, remove the app, choose a new name and icon in Safari and add it again. Removing the app ends its subscription, so enable notifications and copy the new subscription afterward.</p>
     </section>
 
     <section id="install" hidden>
       <h2>Add to Home Screen</h2>
-      <p>In Safari tap <strong>Share</strong> &rarr; <strong>Add to Home Screen</strong>, then open <strong>SelfPush</strong> from your Home Screen. If the fingerprint changed, paste your public key again in the app.</p>
+      <p>In Safari tap <strong>Share</strong> &rarr; <strong>Add to Home Screen</strong>. Check the suggested name, tap <strong>Add</strong>, then open the app from your Home Screen. If the fingerprint changed, paste your public key again in the app.</p>
     </section>
 
     <section id="enable" hidden>
