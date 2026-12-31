@@ -27,8 +27,9 @@
     </section>
 
     <section id="icon-settings">
-      <h2>Notification icon</h2>
-      <p>iPhone shows the Home Screen icon on notifications, so choose it before Add to Home Screen. Images stay on this device.</p>
+      <h2>Name and icon</h2>
+      <p>iPhone shows the Home Screen name and icon on notifications, so choose them before Add to Home Screen. Everything stays on this device. Leave the name empty to use SelfPush.</p>
+      <label class="name-field">App name <input id="app-name" type="text" maxlength="30" placeholder="SelfPush" autocomplete="off" spellcheck="false"></label>
       <div class="icon-editor">
         <canvas id="icon-preview" width="180" height="180" role="img" aria-label="Icon preview"></canvas>
         <div id="icon-presets" role="group" aria-label="Emoji presets">
@@ -51,8 +52,8 @@
     </section>
 
     <section id="icon-locked" hidden>
-      <h2>Notification icon</h2>
-      <p>iPhone set this app's icon when you added it. To change it, delete SelfPush from the Home Screen, choose a new icon in Safari and add it again. Deleting the app ends its subscription, so enable notifications and copy the new subscription afterward.</p>
+      <h2>Name and icon</h2>
+      <p>iPhone set this app's name and icon when you added it. To change them, delete the app from the Home Screen, choose a new name and icon in Safari and add it again. Deleting the app ends its subscription, so enable notifications and copy the new subscription afterward.</p>
     </section>
 
     <section id="install" hidden>

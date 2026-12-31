@@ -12,11 +12,11 @@ self.addEventListener('push', (event) => {
   } catch {
     data = { body: event.data ? event.data.text() : '' };
   }
-  const title = typeof data.title === 'string' && data.title ? data.title.slice(0, 120) : 'SelfPush';
+  const title = typeof data.title === 'string' ? data.title.slice(0, 120) : '';
   const body = typeof data.body === 'string' ? data.body.slice(0, 500) : '';
   const url = typeof data.url === 'string' && data.url.length <= 2048 ? data.url : './';
   event.waitUntil(
-    notificationIcon().then((icon) => self.registration.showNotification(title, {
+    savedSettings().then(({ icon, name }) => self.registration.showNotification(title || name, {
       body,
       icon,
       badge: 'icon-192.png',
@@ -26,16 +26,23 @@ self.addEventListener('push', (event) => {
   );
 });
 
-// app.js stores the icon chosen on the page; only a generated PNG data URL is accepted.
-async function notificationIcon() {
+// app.js stores the icon and name chosen on the page. Only a generated PNG data URL is accepted
+// as the icon, and the name is treated as plain text.
+async function savedSettings() {
+  const settings = { icon: 'icon-192.png', name: 'SelfPush' };
   try {
     const scope = new URL(self.registration.scope);
     const cache = await caches.open(`selfpush-settings:${scope.pathname}`);
-    const response = await cache.match(new URL('notification-icon', scope).href);
-    const icon = response ? await response.text() : '';
-    if (icon.length <= 300000 && /^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(icon)) return icon;
-  } catch { /* Use the bundled icon. */ }
-  return 'icon-192.png';
+    const read = async (file) => {
+      const response = await cache.match(new URL(file, scope).href);
+      return response ? response.text() : '';
+    };
+    const icon = await read('notification-icon');
+    if (icon.length <= 300000 && /^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(icon)) settings.icon = icon;
+    const name = (await read('notification-name')).replace(/\p{Cc}/gu, ' ').trim().slice(0, 60);
+    if (name) settings.name = name;
+  } catch { /* Use the bundled defaults. */ }
+  return settings;
 }
 
 function clickTarget(value) {

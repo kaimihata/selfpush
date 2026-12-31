@@ -15,9 +15,12 @@
   const scopeURL = new URL('./', location.href);
   const storageKey = `selfpush.vapidPublicKey:${scopeURL.pathname}`;
   const iconStorageKey = `selfpush.icon:${scopeURL.pathname}`;
-  // sw.js reads the generated icon from this cache entry.
-  const iconCacheName = `selfpush-settings:${scopeURL.pathname}`;
+  const nameStorageKey = `selfpush.name:${scopeURL.pathname}`;
+  // sw.js reads the generated icon and the app name from these cache entries.
+  const settingsCacheName = `selfpush-settings:${scopeURL.pathname}`;
   const iconCacheURL = new URL('notification-icon', scopeURL).href;
+  const nameCacheURL = new URL('notification-name', scopeURL).href;
+  const defaultName = 'SelfPush';
   const iconFonts = 'system-ui, -apple-system, "Segoe UI", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"';
   const defaultIconColor = '#0d1117';
   const iconPreview = $('icon-preview');
@@ -27,7 +30,8 @@
   let iconImage = null;
   let defaultIcon = null;
   let iconDataUrl = null;
-  let iconWrite = Promise.resolve();
+  let appName = defaultName;
+  let settingsWrite = Promise.resolve();
 
   function decodeKey(value) {
     if (!/^[A-Za-z0-9_-]{87}=?$/.test(value)) return null;
@@ -140,17 +144,60 @@
 
     const settings = icon && { ...icon };
     const dataUrl = iconDataUrl;
-    iconWrite = iconWrite.then(async () => {
+    return queueWrite('the icon', async () => {
       if (save) {
         if (settings) localStorage.setItem(iconStorageKey, JSON.stringify(settings));
         else localStorage.removeItem(iconStorageKey);
       }
-      if (!('caches' in window)) return;
-      const cache = await caches.open(iconCacheName);
-      if (dataUrl) await cache.put(iconCacheURL, new Response(dataUrl));
-      else await cache.delete(iconCacheURL);
-    }).catch((e) => status(`Could not save the icon: ${e.message}`, true));
-    return iconWrite;
+      await updateCache(iconCacheURL, dataUrl);
+    });
+  }
+
+  // Writes are serialized so quick edits can't land out of order.
+  function queueWrite(what, task) {
+    settingsWrite = settingsWrite.then(task).catch((e) => status(`Could not save ${what}: ${e.message}`, true));
+    return settingsWrite;
+  }
+
+  async function updateCache(url, value) {
+    if (!('caches' in window)) return;
+    const cache = await caches.open(settingsCacheName);
+    if (value) await cache.put(url, new Response(value));
+    else await cache.delete(url);
+  }
+
+  function cleanName(value) {
+    return String(value ?? '').replace(/\p{Cc}/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 30);
+  }
+
+  // iOS uses apple-mobile-web-app-title, falling back to <title>, as the default Home Screen name.
+  function applyName(save) {
+    document.title = appName;
+    const meta = document.createElement('meta');
+    meta.name = 'apple-mobile-web-app-title';
+    meta.content = appName;
+    document.querySelector('meta[name="apple-mobile-web-app-title"]').replaceWith(meta);
+
+    const custom = appName === defaultName ? null : appName;
+    return queueWrite('the name', async () => {
+      if (save) {
+        if (custom) localStorage.setItem(nameStorageKey, custom);
+        else localStorage.removeItem(nameStorageKey);
+      }
+      await updateCache(nameCacheURL, custom);
+    });
+  }
+
+  function setupName() {
+    try {
+      appName = cleanName(localStorage.getItem(nameStorageKey)) || defaultName;
+    } catch { /* Storage is unavailable; use the default name. */ }
+    $('app-name').value = appName === defaultName ? '' : appName;
+    applyName(false);
+    $('app-name').addEventListener('input', () => {
+      appName = cleanName($('app-name').value) || defaultName;
+      applyName(true);
+    });
   }
 
   async function loadSavedIcon() {
@@ -174,6 +221,7 @@
       $('icon-locked').hidden = false;
       return;
     }
+    setupName();
     try {
       defaultIcon = await loadImage('apple-touch-icon.png');
     } catch { /* The preview stays blank; the static icon link still works. */ }
@@ -300,7 +348,7 @@
         return;
       }
       try {
-        await reg.showNotification('SelfPush', { body: 'Local notifications work on this device.', icon: iconDataUrl || 'icon-192.png' });
+        await reg.showNotification(appName, { body: 'Local notifications work on this device.', icon: iconDataUrl || 'icon-192.png' });
       } catch (e) {
         status(`Could not show a test notification: ${e.message}`, true);
       }

@@ -84,8 +84,11 @@ export function encryptPayload(payload, { p256dh, auth }) {
 }
 
 export async function sendNotification(subscription, payload, vapid, { ttl = 3600, urgency = 'high' } = {}) {
+  if (new URL(subscription.endpoint).protocol !== 'https:') throw new Error('subscription endpoint must use https');
   const res = await fetch(subscription.endpoint, {
     method: 'POST',
+    // A push service has no reason to redirect; never forward the signed request elsewhere.
+    redirect: 'manual',
     headers: {
       TTL: String(ttl),
       Urgency: urgency,
@@ -115,7 +118,13 @@ async function main() {
   }
 
   if (!args.config) throw new Error('--config is required');
-  const config = JSON.parse(fs.readFileSync(args.config, 'utf8'));
+  let config;
+  try {
+    config = JSON.parse(fs.readFileSync(args.config, 'utf8'));
+  } catch (e) {
+    // JSON.parse errors quote part of the file, which holds the private key.
+    throw e instanceof SyntaxError ? new Error(`config file is not valid JSON: ${args.config}`) : e;
+  }
   const subs = config.subscriptions ?? [];
   if (subs.length === 0) throw new Error('no subscriptions in config');
 
@@ -133,7 +142,8 @@ async function main() {
       const r = await sendNotification(sub, payload, config);
       const ok = r.status >= 200 && r.status < 300;
       if (!ok) failures++;
-      const hint = r.status === 404 || r.status === 410 ? ' (subscription expired; re-subscribe on the phone)' : '';
+      const hint = r.status === 404 || r.status === 410 ? ' (subscription expired; re-subscribe on the phone)'
+        : r.status >= 300 && r.status < 400 ? ' (redirect not followed)' : '';
       console.log(`${host} -> ${r.status}${hint}${r.text ? ' ' + r.text : ''}`);
     } catch (e) {
       failures++;

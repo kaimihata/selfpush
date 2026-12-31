@@ -24,7 +24,7 @@ This prints **only the VAPID public key**. The file contains the private key. Ke
 ### Use the hosted site with your own key
 
 1. Open `https://kaimihata.github.io/selfpush/#key=<public key>` on your phone, replacing `<public key>` with the printed value. Alternatively, paste it into the [hosted page](https://kaimihata.github.io/selfpush/). Browsers don't send the `#` fragment to the server.
-2. Optional: under **Notification icon**, pick an emoji, type an emoji or short text, choose a background color or pick an image.
+2. Optional: under **Name and icon**, type an app name, then pick an emoji, type an emoji or short text, choose a background color or pick an image.
 3. On iPhone or iPad, use Safari > **Share** > **Add to Home Screen**, then launch **SelfPush** from the Home Screen. The installed app may have separate storage. If the fingerprint doesn't match the first and last eight characters of your key, paste the public key again in the app.
 4. Check the fingerprint, tap **Enable notifications**, allow notifications, then tap **Copy**. Your sender needs this subscription JSON.
 
@@ -40,7 +40,7 @@ The page saves a key supplied by fragment or text field in `localStorage`. A fra
 
 - **Public key:** the `#key=` fragment or the key field, as above.
 - **Icon:** pick it on the page before **Add to Home Screen**. iPhone and iPad show the Home Screen icon on notifications and ignore per-notification icons. To change the icon later, delete the app and add it again; this ends the old subscription. Chrome and other browsers that display notification icons use your choice for new notifications, but their installed-app icon stays the default. The page crops images to a 180 × 180 square and keeps them in this browser.
-- **App name:** edit the name in the **Add to Home Screen** sheet. iOS shows it as the app name on notifications.
+- **App name:** type it on the page before **Add to Home Screen** (up to 30 characters, saved in this browser). The page sets its title and `apple-mobile-web-app-title`, which iOS uses as the default Home Screen name. You can always edit the name in the **Add to Home Screen** sheet, and that is the sure way to set it. iOS shows the Home Screen name as the app name on notifications. The worker also uses it as the title of a push that has none. Like the icon, it can't be changed later without re-adding the app, and Chrome's installed-app name stays "SelfPush".
 - **Each notification:** your sender sets the title, body, tap URL and optional tag (see [Payload format](#payload-format)).
 
 To change the default icons when self-hosting, replace `apple-touch-icon.png`, `icon-192.png` and `icon-512.png`.
@@ -52,6 +52,8 @@ Paste the copied JSON **object** into the `subscriptions` array in `~/selfpush-c
 ```sh
 node tools/send-webpush.mjs --config ~/selfpush-config.json --title "Build" --body "Finished"
 ```
+
+The sender only posts to `https:` endpoints and doesn't follow redirects. Without `--title` it sends the title "SelfPush"; pass `--title` to use your own app name.
 
 One Home Screen install holds one key. Enabling a different key invalidates the old subscription. Replace the old JSON in your sender with the new copy and use the matching key pair. To revoke a subscription, tap **Unsubscribe**.
 
