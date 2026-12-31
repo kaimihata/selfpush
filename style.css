@@ -28,7 +28,10 @@ input[type="text"], textarea {
 }
 input[type="text"] { font-size: 1rem; }
 label { display: block; }
-.name-field { margin-bottom: 0.75rem; }
+.notification-preview {
+  display: grid; padding: 0.75rem 1rem; border-radius: 12px;
+  background: #161b22; overflow-wrap: anywhere;
+}
 .icon-editor { display: flex; gap: 1rem; align-items: center; margin-bottom: 0.75rem; }
 #icon-preview { width: 84px; height: 84px; flex: none; border-radius: 19px; border: 1px solid #30363d; }
 #icon-presets button { font-size: 1.4rem; line-height: 1; padding: 0.4rem; margin: 0.15rem; background: #30363d; }
